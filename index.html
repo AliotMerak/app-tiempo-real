@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datos en Tiempo Real</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        ul { list-style: none; padding: 0; }
+        li { padding: 10px; background: #f4f4f4; margin-bottom: 5px; border-left: 5px solid #007bff; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <h2>Subir Datos en Tiempo Real</h2>
+    
+    <form id="formulario">
+        <input type="text" id="entradaDato" placeholder="Escribe algo aquí..." required autocomplete="off">
+        <button type="submit">Enviar</button>
+    </form>
+
+    <ul id="listaDatos"></ul>
+
+    <!-- Cargar la librería del cliente de Socket.io de forma automática -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io(); // Conexión automática al mismo host del servidor
+
+        const formulario = document.getElementById('formulario');
+        const entradaDato = document.getElementById('entradaDato');
+        const listaDatos = document.getElementById('listaDatos');
+
+        // Escuchar el evento de envío del formulario
+        formulario.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (entradaDato.value.trim() !== '') {
+                // Enviar el dato al servidor
+                socket.emit('nuevoDato', entradaDato.value);
+                entradaDato.value = '';
+            }
+        });
+
+        // Función para renderizar un dato en la pantalla
+        function agregarDatoPantalla(dato) {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>[${dato.fecha}]:</strong> ${dato.contenido}`;
+            listaDatos.prepend(li); // Pone el dato más reciente arriba
+        }
+
+        // Recibir todos los datos existentes al cargar la página por primera vez
+        socket.on('cargarDatos', (datosExistentes) => {
+            listaDatos.innerHTML = '';
+            datosExistentes.forEach(agregarDatoPantalla);
+        });
+
+        // Recibir datos individuales nuevos de otros usuarios en tiempo real
+        socket.on('compartirDato', (nuevoDato) => {
+            agregarDatoPantalla(nuevoDato);
+        });
+    </script>
+</body>
+</html>
